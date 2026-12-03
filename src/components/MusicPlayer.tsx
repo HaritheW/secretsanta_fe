@@ -7,6 +7,8 @@ const DEFAULT_VOLUME = 0.35
 
 export function MusicPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const wantPlayingRef = useRef(true)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(DEFAULT_VOLUME)
@@ -19,22 +21,66 @@ export function MusicPlayer() {
     audio.volume = DEFAULT_VOLUME
     audioRef.current = audio
 
+    let unlockCleanup: (() => void) | null = null
+
     const onError = () => {
       setAvailable(false)
       setPlaying(false)
+      unlockCleanup?.()
+      unlockCleanup = null
     }
     const onPlaying = () => setPlaying(true)
     const onPause = () => setPlaying(false)
+
+    const tryPlay = async () => {
+      if (!wantPlayingRef.current || !audio.paused) return
+      try {
+        await audio.play()
+        unlockCleanup?.()
+        unlockCleanup = null
+      } catch {
+        setPlaying(false)
+      }
+    }
+
+    const armUnlock = () => {
+      const unlock = (event: Event) => {
+        if (!wantPlayingRef.current) {
+          unlockCleanup?.()
+          unlockCleanup = null
+          return
+        }
+        if (rootRef.current?.contains(event.target as Node)) return
+        void tryPlay()
+      }
+      window.addEventListener('pointerdown', unlock)
+      window.addEventListener('keydown', unlock)
+      unlockCleanup = () => {
+        window.removeEventListener('pointerdown', unlock)
+        window.removeEventListener('keydown', unlock)
+      }
+    }
 
     audio.addEventListener('error', onError)
     audio.addEventListener('playing', onPlaying)
     audio.addEventListener('pause', onPause)
 
+    const start = () => {
+      void tryPlay().then(() => {
+        if (wantPlayingRef.current && audio.paused) armUnlock()
+      })
+    }
+
+    if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) start()
+    else audio.addEventListener('canplay', start, { once: true })
+
     return () => {
+      unlockCleanup?.()
       audio.pause()
       audio.removeEventListener('error', onError)
       audio.removeEventListener('playing', onPlaying)
       audio.removeEventListener('pause', onPause)
+      audio.removeEventListener('canplay', start)
       audioRef.current = null
     }
   }, [])
@@ -46,10 +92,14 @@ export function MusicPlayer() {
   const togglePlay = async () => {
     const audio = audioRef.current
     if (!audio || !available) return
+
     if (!audio.paused) {
+      wantPlayingRef.current = false
       audio.pause()
       return
     }
+
+    wantPlayingRef.current = true
     try {
       await audio.play()
     } catch {
@@ -60,7 +110,11 @@ export function MusicPlayer() {
   if (!available) return null
 
   return (
-    <div className="relative flex items-center gap-2 overflow-visible rounded-full border border-gold/25 bg-night/55 px-3 py-1.5 backdrop-blur">
+    <div
+      ref={rootRef}
+      data-music-player
+      className="relative flex items-center gap-2 overflow-visible rounded-full border border-gold/25 bg-night/55 px-3 py-1.5 backdrop-blur"
+    >
       <SettledSnow compact />
       <button
         type="button"
