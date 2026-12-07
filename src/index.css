@@ -315,6 +315,22 @@
     color: rgba(92, 74, 56, 0.42);
     font-style: italic;
   }
+
+  .letter-body-frame {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden !important;
+  }
+
+  .letter-body-scroll {
+    position: absolute;
+    inset: 0;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,26 +1,20 @@
 import { api } from './api'
 import type { EventConfig } from '@/types'
+import type {
+  GiftCategory,
+  GiftExperience,
+  HobbyInterest,
+  StyleTheme,
+} from '@/utils/questionnaireOptions'
 
 export interface QuestionnaireResponses {
-  favouriteColours?: string
-  favouriteSnacks?: string
-  favouriteDrinksFood?: string
-  hobbies?: string
-  booksReading?: string
-  technologyGadgets?: string
-  gaming?: string
-  sportsFitness?: string
-  musicMovies?: string
-  artCreativity?: string
-  travel?: string
-  otherInterests?: string
-  preferredGiftTypes?: string[]
-  giftsWouldEnjoy?: string
-  giftsPreferNot?: string
-  giftStyle?: Array<'practical' | 'decorative' | 'entertaining' | 'personalized'>
-  specificGiftIdeas?: string
-  additionalInfo?: string
-  specialPreferences?: string
+  giftCategory?: GiftCategory | ''
+  hobbiesInterests?: HobbyInterest[]
+  giftExperience?: GiftExperience | ''
+  styleTheme?: StyleTheme | ''
+  styleThemeOther?: string
+  wishlist?: string
+  santaNotes?: string
   optionalMessage?: string
 }
 

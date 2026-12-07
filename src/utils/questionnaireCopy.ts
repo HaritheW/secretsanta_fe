@@ -1,60 +1,48 @@
 import type { QuestionnaireResponses } from '@/services/employeeService'
+import { OPTION_LABELS } from '@/utils/questionnaireOptions'
 
-export const STEPS = [
-  {
-    id: 1,
-    title: 'Preferences',
-    blurb: 'Colours, flavours, and how you spend quiet hours.',
-  },
-  {
-    id: 2,
-    title: 'Interests',
-    blurb: 'What holds your attention, so a gift can meet you there.',
-  },
-  {
-    id: 3,
-    title: 'Gifts',
-    blurb: 'What delights you, and what to leave on the shelf.',
-  },
-  {
-    id: 4,
-    title: 'A note',
-    blurb: 'Anything your Secret Santa should know.',
-  },
-] as const
-
-export const GIFT_STYLES = [
-  { value: 'practical', label: 'Practical' },
-  { value: 'decorative', label: 'Decorative' },
-  { value: 'entertaining', label: 'Entertaining' },
-  { value: 'personalized', label: 'Personalized' },
-] as const
+export const DISPLAY_KEYS: (keyof QuestionnaireResponses)[] = [
+  'giftCategory',
+  'hobbiesInterests',
+  'giftExperience',
+  'styleTheme',
+  'styleThemeOther',
+  'wishlist',
+  'santaNotes',
+  'optionalMessage',
+]
 
 export const FIELD_LABELS: Record<keyof QuestionnaireResponses, string> = {
-  favouriteColours: 'Favourite colours',
-  favouriteSnacks: 'Favourite snacks & treats',
-  favouriteDrinksFood: 'Favourite drinks & food',
-  hobbies: 'Hobbies & activities',
-  booksReading: 'Books & reading',
-  technologyGadgets: 'Technology & gadgets',
-  gaming: 'Gaming',
-  sportsFitness: 'Sports & fitness',
-  musicMovies: 'Music & movies',
-  artCreativity: 'Art & creativity',
-  travel: 'Travel',
-  otherInterests: 'Other interests',
-  preferredGiftTypes: 'Preferred gift types',
-  giftsWouldEnjoy: 'Gifts you would enjoy',
-  giftsPreferNot: 'Prefer not to receive',
-  giftStyle: 'Gift style',
-  specificGiftIdeas: 'Specific gift ideas',
-  additionalInfo: 'Anything else to know',
-  specialPreferences: 'Special preferences',
-  optionalMessage: 'Optional personal note',
+  giftCategory: 'Preferred gift category',
+  hobbiesInterests: 'Hobbies & interests',
+  giftExperience: 'Gift experience',
+  styleTheme: 'Style & theme',
+  styleThemeOther: 'Style details',
+  wishlist: 'Wishlist / desired items',
+  santaNotes: 'Notes for Santa',
+  optionalMessage: 'Message to Secret Santa',
 }
 
-export function formatResponseValue(value: unknown): string {
-  if (Array.isArray(value)) return value.filter(Boolean).join(', ') || '—'
-  if (typeof value === 'string') return value.trim() || '—'
+export function formatResponseValue(key: keyof QuestionnaireResponses, value: unknown): string {
+  if (Array.isArray(value)) {
+    const labels = value
+      .filter(Boolean)
+      .map((item) => OPTION_LABELS[String(item)] || String(item))
+    return labels.join(', ') || '—'
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (!trimmed) return '—'
+    if (key === 'giftCategory' || key === 'giftExperience' || key === 'styleTheme') {
+      return OPTION_LABELS[trimmed] || trimmed
+    }
+    return trimmed
+  }
   return '—'
+}
+
+export function hasResponseValue(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(Boolean)
+  if (typeof value === 'string') return value.trim().length > 0
+  return false
 }

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Button } from '@/components/ui'
+import { ScrollMoreHint, useCanScrollMore } from '@/components/ScrollMoreHint'
 import * as employeeService from '@/services/employeeService'
 import type { AnonymousMessage } from '@/services/employeeService'
 import { formatDate } from '@/utils/format'
@@ -125,6 +126,9 @@ export function InboxMailButton() {
   const [unreadCount, setUnreadCount] = useState(0)
   const [open, setOpen] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null)
+  const active = messages.find((message) => message.id === activeId) || messages[0] || null
+  const bodyCanScrollMore = useCanScrollMore(bodyScrollRef, [open, active?.id, active?.content])
 
   const refresh = useCallback(async () => {
     try {
@@ -186,7 +190,6 @@ export function InboxMailButton() {
   if (messages.length === 0) return null
 
   const hasUnread = unreadCount > 0
-  const active = messages.find((m) => m.id === activeId) || messages[0]
 
   return (
     <>
@@ -255,70 +258,90 @@ export function InboxMailButton() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 24, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 160, damping: 18 }}
-              className="letter-sheet max-h-[80vh] w-full max-w-xl overflow-x-hidden overflow-y-auto px-7 py-8 text-left sm:px-10 sm:py-10"
+              className="letter-sheet flex h-[min(80dvh,40rem)] max-h-[min(80dvh,40rem)] w-full max-w-xl flex-col !overflow-hidden px-7 py-8 text-left sm:px-10 sm:py-10"
+              style={{ height: 'min(80dvh, 40rem)', maxHeight: 'min(80dvh, 40rem)', overflow: 'hidden' }}
               onClick={(e) => e.stopPropagation()}
             >
-              <p className="font-hand text-[1.75rem] leading-none text-[#5c4a38]/80 italic">
-                Left where only you would look
-              </p>
-              <p className="font-hand mt-2 text-xl italic text-[#8a6a3a]">
-                A hint: whoever wrote this stayed unsigned.
-              </p>
-              <p className="font-hand mt-6 text-[2rem] leading-none text-[#2a2118]">Dear you,</p>
+              <div className="shrink-0">
+                <p className="font-hand text-[1.75rem] leading-none text-[#5c4a38]/80 italic">
+                  Left where only you would look
+                </p>
+                <p className="font-hand mt-2 text-xl italic text-[#8a6a3a]">
+                  A hint: whoever wrote this stayed unsigned.
+                </p>
+                <p className="font-hand mt-6 text-[2rem] leading-none text-[#2a2118]">Dear you,</p>
 
-              {messages.length > 1 ? (
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {messages.map((message, index) => {
-                    const selected = message.id === active?.id
-                    return (
-                      <li key={message.id}>
-                        <button
-                          type="button"
-                          onClick={() => void selectMessage(message)}
-                          className={`font-hand rounded-md border px-3 py-1 text-lg transition ${
-                            selected
-                              ? 'border-[#8a6a3a]/50 bg-[#2c2118]/10 text-[#2c2118]'
-                              : 'border-[#8a6a3a]/25 text-[#5c4a38] hover:border-[#8a6a3a]/40'
-                          }`}
-                        >
-                          Page {index + 1}
-                          {!message.isRead ? ' · new' : ''}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : null}
-
-              {active ? (
-                <>
-                  <p className="font-hand mt-4 whitespace-pre-wrap text-[1.55rem] leading-8 text-[#2a2118]">
-                    {active.content}
-                  </p>
-                  <div className="mt-6 text-right">
-                    <p className="font-hand text-[1.55rem] leading-tight text-[#2a2118]">
-                      With a bow and no address,
-                    </p>
-                    <p className="font-hand mt-1 text-[1.35rem] italic text-[#8a6a3a]">
-                      someone the trees won’t name
-                    </p>
-                  </div>
-                  <p className="font-hand mt-5 text-center text-lg text-[#8a6a3a]">
-                    Arrived {formatDate(active.sentAt, true)}
-                  </p>
-                </>
-              ) : null}
-
-              <div className="mt-8 flex justify-end">
-                <Button
-                  variant="ghost"
-                  className="!border-[#8a6a3a]/35 !text-[#3a2a1a] sm:min-w-28"
-                  onClick={() => setOpen(false)}
-                >
-                  Close
-                </Button>
+                {messages.length > 1 ? (
+                  <ul className="mt-4 flex flex-wrap gap-2">
+                    {messages.map((message, index) => {
+                      const selected = message.id === active?.id
+                      return (
+                        <li key={message.id}>
+                          <button
+                            type="button"
+                            onClick={() => void selectMessage(message)}
+                            className={`font-hand rounded-md border px-3 py-1 text-lg transition ${
+                              selected
+                                ? 'border-[#8a6a3a]/50 bg-[#2c2118]/10 text-[#2c2118]'
+                                : 'border-[#8a6a3a]/25 text-[#5c4a38] hover:border-[#8a6a3a]/40'
+                            }`}
+                          >
+                            Page {index + 1}
+                            {!message.isRead ? ' · new' : ''}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : null}
               </div>
 
+              {active ? (
+                <div className="letter-body-frame mt-4">
+                  <div ref={bodyScrollRef} className="letter-body-scroll pr-1">
+                    <p className="font-hand whitespace-pre-wrap break-words pb-10 text-[1.55rem] leading-8 text-[#2a2118] [overflow-wrap:anywhere]">
+                      {active.content}
+                    </p>
+                  </div>
+                  <ScrollMoreHint
+                    visible={bodyCanScrollMore}
+                    onClick={() => {
+                      bodyScrollRef.current?.scrollBy({
+                        top: Math.max(bodyScrollRef.current.clientHeight * 0.55, 120),
+                        behavior: 'smooth',
+                      })
+                    }}
+                  />
+                </div>
+              ) : null}
+
+              <div className="mt-4 shrink-0">
+                {active ? (
+                  <div className="flex items-end justify-between gap-4">
+                    <p className="font-hand max-w-[45%] text-left text-lg leading-snug text-[#8a6a3a]">
+                      Arrived {formatDate(active.sentAt, true)}
+                    </p>
+                    <div className="text-right">
+                      <p className="font-hand text-[1.55rem] leading-tight text-[#2a2118]">
+                        With a bow and no address,
+                      </p>
+                      <p className="font-hand mt-1 text-[1.35rem] italic text-[#8a6a3a]">
+                        someone the trees won’t name
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="mt-6 flex justify-end">
+                  <Button
+                    variant="ghost"
+                    className="!border-[#8a6a3a]/35 !text-[#3a2a1a] sm:min-w-28"
+                    onClick={() => setOpen(false)}
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
             </motion.div>
 
           </motion.div>

@@ -1,42 +1,35 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { GiftBox } from '@/assets/illustrations/GiftBox'
 import { HollySprig } from '@/assets/illustrations/HollySprig'
 import { ScratchCard } from '@/components/ScratchCard'
 import { SettledSnow } from '@/components/SettledSnow'
 import { ConfettiBurst } from '@/components/ConfettiBurst'
+import { ScrollMoreHint, useCanScrollMore } from '@/components/ScrollMoreHint'
 import { Alert, Button, LoadingScreen } from '@/components/ui'
 import * as employeeService from '@/services/employeeService'
 import type { AnonymousMessage, QuestionnaireResponses } from '@/services/employeeService'
 import { getErrorMessage } from '@/services/api'
-import { FIELD_LABELS, formatResponseValue } from '@/utils/questionnaireCopy'
+import {
+  DISPLAY_KEYS,
+  FIELD_LABELS,
+  formatResponseValue,
+  hasResponseValue,
+} from '@/utils/questionnaireCopy'
 import { useAuthStore } from '@/store/authStore'
 
 type Phase = 'loading' | 'waiting' | 'gift' | 'scratch' | 'revealed' | 'actions'
 type Panel = 'none' | 'letter' | 'note'
 
-const LETTER_KEYS: (keyof QuestionnaireResponses)[] = [
-  'favouriteColours',
-  'favouriteSnacks',
-  'hobbies',
-  'giftsWouldEnjoy',
-  'giftsPreferNot',
-  'optionalMessage',
-  'favouriteDrinksFood',
-  'specificGiftIdeas',
-  'additionalInfo',
-]
-
 const LETTER_PROMPTS: Partial<Record<keyof QuestionnaireResponses, string>> = {
-  favouriteColours: 'Colours that feel like them',
-  favouriteSnacks: 'Treats worth smuggling in',
-  hobbies: 'How they spend free hours',
-  giftsWouldEnjoy: 'Gifts that would land well',
-  giftsPreferNot: 'Leave these under someone else’s tree',
+  giftCategory: 'Preferred gift category',
+  hobbiesInterests: 'How they spend free hours',
+  giftExperience: 'The kind of gift that lands',
+  styleTheme: 'Style and theme',
+  styleThemeOther: 'Style in their own words',
+  wishlist: 'Things they have been eyeing',
+  santaNotes: 'What Santa should avoid or remember',
   optionalMessage: 'A margin note for Santa',
-  favouriteDrinksFood: 'Fuel of choice',
-  specificGiftIdeas: 'If you need a concrete clue',
-  additionalInfo: 'Anything else in the margins',
 }
 
 export function EmployeeExperiencePage() {
@@ -55,6 +48,13 @@ export function EmployeeExperiencePage() {
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [justSent, setJustSent] = useState(false)
+  const noteScrollRef = useRef<HTMLDivElement | null>(null)
+  const noteCanScrollMore = useCanScrollMore(noteScrollRef, [
+    panel,
+    outgoing?.content,
+    outgoing?.isSent,
+    draft,
+  ])
 
   useEffect(() => {
     let alive = true
@@ -441,31 +441,44 @@ export function EmployeeExperiencePage() {
               transition={{ type: 'spring', stiffness: 160, damping: 18 }}
               className={`${
                 panel === 'note'
-                  ? 'letter-sheet max-h-[80vh] w-full max-w-xl overflow-x-hidden overflow-y-auto px-7 py-8 sm:px-10 sm:py-10'
-                  : 'parchment-card max-h-[80vh] w-full max-w-lg overflow-x-hidden overflow-y-auto p-6 pt-8'
+                  ? 'letter-sheet flex h-[min(80dvh,40rem)] max-h-[min(80dvh,40rem)] w-full max-w-xl flex-col !overflow-hidden px-7 py-8 sm:px-10 sm:py-10'
+                  : 'parchment-card flex max-h-[min(80dvh,40rem)] w-full max-w-lg flex-col !overflow-hidden p-6 pt-8'
               } text-left`}
+              style={
+                panel === 'note'
+                  ? { height: 'min(80dvh, 40rem)', maxHeight: 'min(80dvh, 40rem)', overflow: 'hidden' }
+                  : { maxHeight: 'min(80dvh, 40rem)' }
+              }
               onClick={(e) => e.stopPropagation()}
             >
               {panel === 'letter' ? (
                 <>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8a6a3a]">
-                    Breadcrumbs from
-                  </p>
-                  <h3 className="mt-1 font-display text-3xl text-[#2c2118]">{recipient}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#5c4a38]">
-                    These are the crumbs they scattered on purpose. Follow them.
-                  </p>
-                  <div className="mt-5 space-y-3">
+                  <div className="shrink-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8a6a3a]">
+                      Breadcrumbs from
+                    </p>
+                    <h3 className="mt-1 font-display text-3xl text-[#2c2118]">{recipient}</h3>
+                    <p className="mt-2 text-xs leading-relaxed text-[#5c4a38]">
+                      These are the crumbs they scattered on purpose. Follow them.
+                    </p>
+                  </div>
+                  <div className="mt-5 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1 [-webkit-overflow-scrolling:touch]">
                     {responses ? (
-                      LETTER_KEYS.map((key) => {
-                        const value = formatResponseValue(responses[key])
-                        if (value === '—') return null
+                      DISPLAY_KEYS.map((key) => {
+                        const raw = responses[key]
+                        if (!hasResponseValue(raw)) return null
+                        if (key === 'styleThemeOther' && responses.styleTheme !== 'other') {
+                          return null
+                        }
+                        const value = formatResponseValue(key, raw)
                         return (
                           <div key={key} className="border-b border-[#8a6a3a]/20 pb-3">
                             <p className="text-[11px] uppercase tracking-[0.14em] text-[#8a6a3a]">
                               {LETTER_PROMPTS[key] || FIELD_LABELS[key]}
                             </p>
-                            <p className="mt-1 text-sm text-[#2c2118]">{value}</p>
+                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#2c2118]">
+                              {value}
+                            </p>
                           </div>
                         )
                       })
@@ -475,7 +488,7 @@ export function EmployeeExperiencePage() {
                       </p>
                     )}
                   </div>
-                  <div className="mt-5 flex justify-end">
+                  <div className="mt-5 flex shrink-0 justify-end">
                     <Button
                       variant="ghost"
                       className="!border-[#8a6a3a]/35 !text-[#3a2a1a] sm:min-w-28"
@@ -489,94 +502,108 @@ export function EmployeeExperiencePage() {
 
               {panel === 'note' ? (
                 <>
-                  <p className="font-hand text-[1.75rem] leading-none text-[#5c4a38]/80 italic">
-                    From the hush between carols
-                  </p>
-                  <p className="font-hand mt-2 text-xl italic text-[#8a6a3a]">
-                    A hint: your name never travels with this page.
-                  </p>
-                  <p className="font-hand mt-6 text-[2rem] leading-none text-[#2a2118]">
-                    Dear {recipient?.split(' ')[0] || 'you'},
-                  </p>
-
-                  {outgoing?.isSent ? (
-                    <motion.p
-                      className={`font-hand mt-1 whitespace-pre-wrap text-[1.45rem] leading-8 text-[#2a2118] ${
-                        justSent ? 'min-h-[11rem]' : ''
-                      }`}
-                      initial={justSent ? { opacity: 1, filter: 'blur(0px)' } : false}
-                      animate={
-                        justSent && !reduce
-                          ? {
-                              opacity: [1, 0.3, 0.78],
-                              filter: ['blur(0px)', 'blur(2.5px)', 'blur(0px)'],
-                            }
-                          : { opacity: 0.78, filter: 'blur(0px)' }
-                      }
-                      transition={
-                        justSent && !reduce
-                          ? { duration: 2.2, times: [0, 0.55, 1], ease: 'easeInOut' }
-                          : { duration: 0.2 }
-                      }
-                    >
-                      {outgoing.content}
-                    </motion.p>
-                  ) : (
-                    <textarea
-                      className="letter-input mt-1"
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      placeholder="Leave them something warm to find under winter…"
-                      maxLength={2000}
-                      rows={7}
-                    />
-                  )}
-
-                  <div className="mt-6 text-right">
-                    <p className="font-hand text-[1.55rem] leading-tight text-[#2a2118]">
-                      With a bow and no address,
+                  <div className="shrink-0">
+                    <p className="font-hand text-[1.75rem] leading-none text-[#5c4a38]/80 italic">
+                      From the hush between carols
                     </p>
-                    <p className="font-hand mt-1 text-[1.35rem] italic text-[#8a6a3a]">
-                      someone the trees won’t name
+                    <p className="font-hand mt-2 text-xl italic text-[#8a6a3a]">
+                      A hint: your name never travels with this page.
+                    </p>
+                    <p className="font-hand mt-6 text-[2rem] leading-none text-[#2a2118]">
+                      Dear {recipient?.split(' ')[0] || 'you'},
                     </p>
                   </div>
 
-                  {outgoing?.isSent ? (
-                    <motion.p
-                      className="font-hand mt-6 text-center text-xl text-[#8a6a3a]"
-                      initial={justSent ? { opacity: 0, y: 6 } : false}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={
-                        justSent
-                          ? {
-                              delay: reduce ? 0.2 : 1.9,
-                              duration: reduce ? 0.2 : 0.9,
-                              ease: 'easeOut',
-                            }
-                          : { duration: 0 }
-                      }
-                    >
-                      Gone into the night without a signature
-                    </motion.p>
-                  ) : null}
+                  <div className="letter-body-frame mt-1">
+                    <div ref={noteScrollRef} className="letter-body-scroll pr-1">
+                      {outgoing?.isSent ? (
+                        <motion.p
+                          className={`font-hand whitespace-pre-wrap break-words pb-10 text-[1.45rem] leading-8 text-[#2a2118] [overflow-wrap:anywhere] ${
+                            justSent ? 'min-h-[11rem]' : ''
+                          }`}
+                          initial={justSent ? { opacity: 1 } : false}
+                          animate={
+                            justSent && !reduce
+                              ? { opacity: [1, 0.3, 0.78] }
+                              : { opacity: 0.78 }
+                          }
+                          transition={
+                            justSent && !reduce
+                              ? { duration: 2.2, times: [0, 0.55, 1], ease: 'easeInOut' }
+                              : { duration: 0.2 }
+                          }
+                        >
+                          {outgoing.content}
+                        </motion.p>
+                      ) : (
+                        <textarea
+                          className="letter-input mt-1 min-h-[11rem] w-full"
+                          value={draft}
+                          onChange={(e) => setDraft(e.target.value)}
+                          placeholder="Leave them something warm to find under winter…"
+                          maxLength={2000}
+                          rows={7}
+                        />
+                      )}
+                    </div>
+                    <ScrollMoreHint
+                      visible={Boolean(outgoing?.isSent) && noteCanScrollMore}
+                      onClick={() => {
+                        noteScrollRef.current?.scrollBy({
+                          top: Math.max(noteScrollRef.current.clientHeight * 0.55, 120),
+                          behavior: 'smooth',
+                        })
+                      }}
+                    />
+                  </div>
 
-                  <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-                    <Button
-                      variant="ghost"
-                      className="!border-[#8a6a3a]/35 !text-[#3a2a1a] sm:min-w-28"
-                      onClick={() => setPanel('none')}
-                    >
-                      Close
-                    </Button>
-                    {!outgoing?.isSent ? (
-                      <Button
-                        className="!bg-[#7a1422] sm:min-w-44"
-                        loading={busy}
-                        onClick={sendNote}
+                  <div className="mt-6 shrink-0">
+                    <div className="text-right">
+                      <p className="font-hand text-[1.55rem] leading-tight text-[#2a2118]">
+                        With a bow and no address,
+                      </p>
+                      <p className="font-hand mt-1 text-[1.35rem] italic text-[#8a6a3a]">
+                        someone the trees won’t name
+                      </p>
+                    </div>
+
+                    {outgoing?.isSent ? (
+                      <motion.p
+                        className="font-hand mt-6 text-center text-xl text-[#8a6a3a]"
+                        initial={justSent ? { opacity: 0, y: 6 } : false}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={
+                          justSent
+                            ? {
+                                delay: reduce ? 0.2 : 1.9,
+                                duration: reduce ? 0.2 : 0.9,
+                                ease: 'easeOut',
+                              }
+                            : { duration: 0 }
+                        }
                       >
-                        Slip it into the night
-                      </Button>
+                        Gone into the night without a signature
+                      </motion.p>
                     ) : null}
+
+                    <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+                      <Button
+                        variant="ghost"
+                        className="!border-[#8a6a3a]/35 !text-[#3a2a1a] sm:min-w-28"
+                        onClick={() => setPanel('none')}
+                      >
+                        Close
+                      </Button>
+                      {!outgoing?.isSent ? (
+                        <Button
+                          className="!bg-[#7a1422] sm:min-w-44"
+                          loading={busy}
+                          onClick={sendNote}
+                        >
+                          Slip it into the night
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
                 </>
               ) : null}

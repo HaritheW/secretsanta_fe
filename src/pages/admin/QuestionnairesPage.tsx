@@ -12,7 +12,14 @@ import {
 import * as adminService from '@/services/adminService'
 import { getErrorMessage } from '@/services/api'
 import { formatDate } from '@/utils/format'
+import {
+  DISPLAY_KEYS,
+  FIELD_LABELS,
+  formatResponseValue,
+  hasResponseValue,
+} from '@/utils/questionnaireCopy'
 import type { QuestionnaireListItem } from '@/types'
+import type { QuestionnaireResponses } from '@/services/employeeService'
 
 export function QuestionnairesPage() {
   const [loading, setLoading] = useState(true)
@@ -119,19 +126,23 @@ export function QuestionnairesPage() {
 
               <CustomScrollArea className="max-h-[28rem] overflow-hidden rounded-xl border border-white/5">
                 <div className="space-y-2 p-3 text-sm">
-                  {Object.entries(selected.questionnaire.responses || {}).map(([key, value]) => (
-                    <div key={key} className="border-b border-white/5 pb-2">
-                      <p className="text-xs uppercase tracking-wider text-mist">{key}</p>
-
-                      <p className="mt-1 text-cream">
-                        {Array.isArray(value)
-                          ? value.join(', ') || '—'
-                          : String(value || '—')}
-                      </p>
-
-                    </div>
-
-                  ))}
+                  {DISPLAY_KEYS.map((key) => {
+                    const responses = (selected.questionnaire?.responses ||
+                      {}) as QuestionnaireResponses
+                    const value = responses[key]
+                    if (!hasResponseValue(value)) return null
+                    if (key === 'styleThemeOther' && responses.styleTheme !== 'other') {
+                      return null
+                    }
+                    return (
+                      <div key={key} className="border-b border-white/5 pb-2">
+                        <p className="text-xs uppercase tracking-wider text-mist">
+                          {FIELD_LABELS[key]}
+                        </p>
+                        <p className="mt-1 text-cream">{formatResponseValue(key, value)}</p>
+                      </div>
+                    )
+                  })}
                 </div>
 
               </CustomScrollArea>
