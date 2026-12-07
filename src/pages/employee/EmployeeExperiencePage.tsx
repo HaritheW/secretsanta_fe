@@ -78,7 +78,9 @@ export function EmployeeExperiencePage() {
 
         setPhase('gift')
       } catch (err) {
-        if (alive) setError(getErrorMessage(err))
+        if (!alive) return
+        setError(getErrorMessage(err))
+        setPhase('waiting')
       }
     })()
     return () => {

@@ -6,7 +6,11 @@ const baseURL = import.meta.env.VITE_API_URL || '/api'
 export const api = axios.create({
   baseURL,
   withCredentials: true,
-  headers: { 'Content-Type': 'application/json' },
+  headers: {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-cache',
+    Pragma: 'no-cache',
+  },
 })
 
 export function getErrorMessage(error: unknown, fallback = 'Something went wrong') {
