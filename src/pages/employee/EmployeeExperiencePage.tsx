@@ -166,6 +166,7 @@ export function EmployeeExperiencePage() {
   }
 
   const firstName = user?.name?.split(' ')[0] || 'friend'
+  const recipientFirstName = recipient?.split(' ')[0] || recipient
 
   return (
     <div className="relative -mx-4 h-full overflow-hidden px-4 md:-mx-6">
@@ -285,7 +286,7 @@ export function EmployeeExperiencePage() {
                 className="mt-8"
               >
                 <ScratchCard
-                  revealText={recipient}
+                  revealText={recipientFirstName || recipient}
                   subtitle="Fate wrote this name for you"
                   threshold={0.8}
                   onComplete={onScratchDone}
@@ -317,7 +318,7 @@ export function EmployeeExperiencePage() {
                   initial={{ scale: 0.92, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                 >
-                  {recipient}
+                  {recipientFirstName || recipient}
                 </motion.h1>
 
               </div>
@@ -459,7 +460,9 @@ export function EmployeeExperiencePage() {
                     <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8a6a3a]">
                       Breadcrumbs from
                     </p>
-                    <h3 className="mt-1 font-display text-3xl text-[#2c2118]">{recipient}</h3>
+                    <h3 className="mt-1 font-display text-3xl text-[#2c2118]">
+                      {recipientFirstName || recipient}
+                    </h3>
                     <p className="mt-2 text-xs leading-relaxed text-[#5c4a38]">
                       These are the crumbs they scattered on purpose. Follow them.
                     </p>

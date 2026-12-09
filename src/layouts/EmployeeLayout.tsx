@@ -28,7 +28,7 @@ export function EmployeeLayout() {
               </p>
 
               <p className="mt-0.5 text-[10px] tracking-[0.16em] text-mist uppercase">
-                {user?.name}
+                {user?.name?.split(' ')[0] || user?.name}
               </p>
 
             </div>
