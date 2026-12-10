@@ -308,17 +308,17 @@ export function EmployeeExperiencePage() {
               animate={{ opacity: 1, y: 0 }}
               className="w-full drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]"
             >
-              <div className="mx-auto inline-block rounded-2xl bg-night/45 px-6 py-4 backdrop-blur-md md:px-8 md:py-5">
+              <div className="mx-auto inline-block max-w-full rounded-2xl bg-night/45 px-6 py-4 backdrop-blur-md md:px-8 md:py-5">
                 <p className="text-[11px] uppercase tracking-[0.28em] text-gold-soft">
                   You are the Secret Santa of
                 </p>
 
                 <motion.h1
-                  className="mt-3 font-display text-5xl text-gold-soft text-glow-gold md:text-6xl"
+                  className="mt-3 font-display text-5xl text-balance break-words text-gold-soft text-glow-gold md:text-6xl"
                   initial={{ scale: 0.92, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                 >
-                  {recipientFirstName || recipient}
+                  {recipient}
                 </motion.h1>
 
               </div>
